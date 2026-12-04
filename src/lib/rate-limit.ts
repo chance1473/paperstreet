@@ -1,6 +1,8 @@
 // Server-side fixed-window limiter. State lives in memory, so each server
 // process counts on its own; that is enough to refuse a burst from one client.
 
+import { recordJourneyError } from "./errors.ts";
+
 type Window = { count: number; resetAt: number };
 
 const windows = new Map<string, Window>();
@@ -41,7 +43,9 @@ export function overLimit(limit: Limit, subject: string, now = Date.now()): bool
     return false;
   }
   current.count += 1;
-  return current.count > limit.max;
+  if (current.count <= limit.max) return false;
+  recordJourneyError("rate-limit", `${limit.name} ${subject}`);
+  return true;
 }
 
 export function clientAddress(headers: { get(name: string): string | null }): string {

@@ -9,7 +9,7 @@ export function redact(value: string) {
 }
 
 export function recordJourneyError(
-  source: "sign-in" | "sign-up" | "order" | "page" | "market-data",
+  source: "sign-in" | "sign-up" | "order" | "page" | "market-data" | "rate-limit",
   error: unknown,
 ) {
   const message = redact(error instanceof Error ? error.message : String(error));
