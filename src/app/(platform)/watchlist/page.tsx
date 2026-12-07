@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/layout/page-header";
+import { DelayedNote } from "@/components/market/delayed-note";
 import { LiveQuotes } from "@/components/market/live-quotes";
 import { MarketDataWarning } from "@/components/market/market-data-warning";
 import { WatchlistCard } from "@/components/market/watchlist-card";
@@ -36,6 +37,7 @@ export default async function WatchlistPage() {
         <PageHeader title="Watchlist" description="Saved symbols stay with your account." />
         <MarketDataWarning message={marketError} />
         <WatchlistCard title="Saved assets" items={watchlist} empty="Add an asset from its page to watch it." />
+        <DelayedNote />
       </div>
     </LiveQuotes>
   );

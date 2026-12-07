@@ -12,3 +12,19 @@ test("quote table renders the shared delayed note", () => {
   assert.match(table, /DelayedNote/);
   assert.match(table, /import \{ DelayedNote \} from "@\/components\/market\/delayed-note"/);
 });
+
+function assertSingleDelayedNote(source) {
+  const uses = source.match(/<DelayedNote/g) ?? [];
+  assert.ok(uses.length === 1, `expected exactly one DelayedNote render, found ${uses.length}`);
+  assert.match(source, /import \{ DelayedNote \} from "@\/components\/market\/delayed-note"/);
+}
+
+test("markets page renders the shared delayed note once", () => {
+  const page = readFileSync("src/app/(platform)/markets/page.tsx", "utf8");
+  assertSingleDelayedNote(page);
+});
+
+test("watchlist page renders the shared delayed note once", () => {
+  const page = readFileSync("src/app/(platform)/watchlist/page.tsx", "utf8");
+  assertSingleDelayedNote(page);
+});
