@@ -43,7 +43,42 @@ function upstreamHeaders(req) {
   };
 }
 
+const RATE_WINDOW_MS = 60_000;
+const RATE_LIMIT = 120;
+const RATE_MAX_TRACKED = 10_000;
+const rateBuckets = new Map();
+
+function anonymousRateCheck(req) {
+  const address = req.socket.remoteAddress || "local";
+  const now = Date.now();
+  const windowStart = Math.floor(now / RATE_WINDOW_MS) * RATE_WINDOW_MS;
+  if (rateBuckets.size >= RATE_MAX_TRACKED) {
+    for (const [key, bucket] of rateBuckets) {
+      if (bucket.windowStart !== windowStart) rateBuckets.delete(key);
+    }
+    while (rateBuckets.size >= RATE_MAX_TRACKED) {
+      rateBuckets.delete(rateBuckets.keys().next().value);
+    }
+  }
+  const bucket = rateBuckets.get(address);
+  if (!bucket || bucket.windowStart !== windowStart) {
+    rateBuckets.set(address, { windowStart, count: 1 });
+    return false;
+  }
+  bucket.count += 1;
+  return bucket.count > RATE_LIMIT;
+}
+
+function sendTooManyRequests(res) {
+  res.writeHead(429, { "content-type": "text/plain; charset=utf-8" });
+  res.end("Too many requests.\n");
+}
+
 const server = http.createServer((req, res) => {
+  if (anonymousRateCheck(req)) {
+    sendTooManyRequests(res);
+    return;
+  }
   if (!nextReady) {
     sendFallback(res);
     return;
