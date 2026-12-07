@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { DelayedNote } from "@/components/market/delayed-note";
 import { useQuote } from "@/components/market/live-quotes";
 import { Badge } from "@/components/ui/badge";
 import { asBigInt, formatPercent, formatPriceMicros, toneClass } from "@/lib/money";
@@ -36,6 +37,7 @@ export function QuoteTable({ rows, empty }: { rows: QuoteRow[]; empty: string })
           ))}
         </tbody>
       </table>
+      <DelayedNote />
     </div>
   );
 }
