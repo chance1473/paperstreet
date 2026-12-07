@@ -61,7 +61,7 @@ function sessionCookie() {
   };
 }
 
-async function verifyRecovery(page, base, path, marker, recovered, expectedEntries) {
+async function verifyRecovery(page, base, path, marker, recovered, expectedEntries, expectedMessage) {
   writeFileSync(marker, "");
   const reports = [];
   const record = (response) => {
@@ -78,11 +78,12 @@ async function verifyRecovery(page, base, path, marker, recovered, expectedEntri
   await page.getByRole("button", { name: "Try again" }).click();
   await recovered.waitFor();
   page.off("response", record);
-  assert.deepEqual(reports, [{ status: 200, body: null }]);
+  const expectedBody = JSON.stringify({ message: expectedMessage, url: base + path });
+  assert.deepEqual(reports, [{ status: 200, body: expectedBody }]);
   const rows = readFileSync(log, "utf8").trim().split("\n").map(JSON.parse);
   assert.equal(rows.length, expectedEntries);
-  assert.ok(rows.every((row) => row.source === "page" && row.message === "Page render failed"));
-  console.log(`${path}: one generic log entry and successful retry`);
+  assert.ok(rows.every((row) => row.source === "page" && row.message === expectedMessage));
+  console.log(`${path}: one real-detail log entry and successful retry`);
 }
 
 let app;
@@ -127,7 +128,7 @@ try {
 
   browser = await chromium.launch();
   const anonymous = await browser.newPage();
-  await verifyRecovery(anonymous, base, "/login", rootFailure, anonymous.getByLabel("Email"), 1);
+  await verifyRecovery(anonymous, base, "/login", rootFailure, anonymous.getByLabel("Email"), 1, "fixture-only root failure");
 
   const signedIn = await browser.newContext();
   await signedIn.addCookies([{ ...sessionCookie(), url: base }]);
@@ -135,6 +136,7 @@ try {
   await verifyRecovery(
     dashboard, base, "/dashboard", platformFailure,
     dashboard.getByRole("heading", { name: "Fixture dashboard recovered" }), 2,
+    "fixture-only platform failure",
   );
 } finally {
   await browser?.close();
