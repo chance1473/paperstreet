@@ -12,3 +12,9 @@ test("quote table renders the shared delayed note", () => {
   assert.match(table, /DelayedNote/);
   assert.match(table, /import \{ DelayedNote \} from "@\/components\/market\/delayed-note"/);
 });
+
+test("home page does not promise live prices", () => {
+  const page = readFileSync("src/app/page.tsx", "utf8");
+  assert.doesNotMatch(page, /live/i);
+  assert.match(page, /Prices may be delayed\./);
+});
