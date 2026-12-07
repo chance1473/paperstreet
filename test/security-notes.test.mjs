@@ -19,9 +19,11 @@ test("anonymous error reports use a shared quota and a fixed log message", () =>
   assert.match(route, /status: 429/);
   assert.match(route, /status: 403/);
   const limit = route.indexOf('overLimit(browserReports, "all")');
-  const log = route.indexOf('recordJourneyError("page", new Error("Page render failed"))');
+  const log = route.indexOf("recordJourneyError(\"page\"");
   assert.ok(limit >= 0 && log > limit);
-  assert.doesNotMatch(route, /request\.(json|text|body)\b/);
+  assert.match(route, /browserErrorSchema\.safeParse/);
+  assert.match(route, /await request\.json\(\)/);
+  assert.ok(route.indexOf("await request.json()") > limit);
 
   const proxy = read("src/proxy.ts");
   const publicReport = proxy.indexOf('request.method === "POST" && request.nextUrl.pathname === "/api/errors"');

@@ -123,4 +123,19 @@ export function profileAppearanceUpdate(
   return { ok: true, row };
 }
 
-export type OrderInput = z.infer<typeof orderSchema>;
+export const browserErrorSchema=z
+.object({
+message:z
+.string()
+.trim()
+.min(1,"Enter an error message.")
+.max(300,"Keep the error message under 300 characters."),
+digest:z
+.string()
+.trim()
+.regex(/^[A-Za-z0-9]{8,32}$/,"Use a short error digest token.")
+.optional(),
+})
+.strict();
+export type BrowserErrorInput=z.infer<typeof browserErrorSchema>;
+export type OrderInput=z.infer<typeof orderSchema>;
