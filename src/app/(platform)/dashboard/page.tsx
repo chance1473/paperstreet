@@ -2,6 +2,7 @@ import { AccountStats } from "@/components/account/account-stats";
 import { PageHeader } from "@/components/layout/page-header";
 import { PortfolioChart } from "@/components/charts/portfolio-chart";
 import { LiveQuotes } from "@/components/market/live-quotes";
+import { DelayedNote } from "@/components/market/delayed-note";
 import { QuoteTable } from "@/components/market/quote-table";
 import { HoldingsTable } from "@/components/portfolio/holdings-table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -91,6 +92,7 @@ export default async function DashboardPage() {
           title="Dashboard"
           description="Simulated portfolio marked to the latest available prices."
         />
+        <DelayedNote />
         {marketError ? (
           <p className="rounded-lg border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-100">
             {marketError}
