@@ -44,6 +44,30 @@ test("refuse returns null when the call is allowed, and a refusal when over the 
   assert.deepEqual(refusal, { ok: false, message: "Too many attempts. Wait a few minutes and try again." });
 });
 
+test("refuse falls back to the shared wording when no caller message is given", () => {
+  resetLimits();
+  const now = 2_000_000;
+  for (let i = 0; i < LIMITS.signIn.max; i += 1) {
+    assert.equal(refuse(LIMITS.signIn, "7.7.7.7", now), null);
+  }
+  assert.deepEqual(refuse(LIMITS.signIn, "7.7.7.7", now), {
+    ok: false,
+    message: "Too many attempts. Wait a few minutes and try again.",
+  });
+});
+
+test("refuse returns the caller's own message when one is given", () => {
+  resetLimits();
+  const now = 3_000_000;
+  for (let i = 0; i < LIMITS.signIn.max; i += 1) {
+    assert.equal(refuse(LIMITS.signIn, "6.6.6.6", now), null);
+  }
+  assert.deepEqual(refuse(LIMITS.signIn, "6.6.6.6", now, "Too many confirmation attempts. Wait a minute and try again."), {
+    ok: false,
+    message: "Too many confirmation attempts. Wait a minute and try again.",
+  });
+});
+
 test("the refusal message matches the wording used by the server actions", () => {
   const auth = read("src/lib/actions/auth.ts");
   const match = auth.match(/const TOO_MANY = "([^"]+)";/);
