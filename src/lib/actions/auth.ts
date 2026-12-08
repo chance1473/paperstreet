@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 
 import { recordJourneyError } from "@/lib/errors";
-import { LIMITS, clientAddress, overLimit } from "@/lib/rate-limit";
+import { LIMITS, clientAddress, refuse } from "@/lib/rate-limit";
 import { signupChallengeError } from "@/lib/signup-challenge";
 import { createClient } from "@/lib/supabase/server";
 
@@ -15,11 +15,10 @@ function appOrigin(requestHeaders: Headers) {
   return requestHeaders.get("origin") ?? "http://localhost:3000";
 }
 
-const TOO_MANY = "Too many attempts. Wait a few minutes and try again.";
-
 export async function signIn(input: { email: string; password: string }): Promise<Result> {
   const address = clientAddress(await headers());
-  if (overLimit(LIMITS.signIn, address)) return { ok: false, message: TOO_MANY };
+  const refusal = refuse(LIMITS.signIn, address);
+  if (refusal) return refusal;
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({
@@ -46,7 +45,8 @@ export async function signUp(input: {
 
   const requestHeaders = await headers();
   const address = clientAddress(requestHeaders);
-  if (overLimit(LIMITS.signUp, address)) return { ok: false, message: TOO_MANY };
+  const refusal = refuse(LIMITS.signUp, address);
+  if (refusal) return refusal;
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
