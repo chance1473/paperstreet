@@ -109,6 +109,11 @@ const server = http.createServer((req, res) => {
 });
 
 server.on("upgrade", (req, socket, head) => {
+  if (anonymousRateCheck(req)) {
+    socket.write("HTTP/1.1 429 Too Many Requests\r\ncontent-type: text/plain; charset=utf-8\r\nconnection: close\r\n\r\nToo many requests.\n");
+    socket.end();
+    return;
+  }
   const proxy = http.request({
     hostname: "127.0.0.1",
     port: internalPort,
