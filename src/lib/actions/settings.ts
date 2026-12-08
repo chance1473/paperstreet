@@ -12,6 +12,10 @@ export async function updateProfile(input: unknown): Promise<{ ok: boolean; mess
   const user = await getSessionUser();
   if (!user) return { ok: false, message: "Your session expired. Sign in again." };
 
+  if (overLimit(LIMITS.profileUpdate, user.id)) {
+    return { ok: false, message: "Too many profile updates. Wait a minute and try again." };
+  }
+
   const parsed = profileSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, message: parsed.error.issues[0]?.message ?? "Check your profile details." };

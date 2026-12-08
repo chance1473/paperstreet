@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { MarketDataError, getAssetProfile, getQuote } from "@/lib/market-data/alpaca";
+import { LIMITS, overLimit } from "@/lib/rate-limit";
 import { normalizeSymbol } from "@/lib/symbols";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
@@ -11,6 +12,10 @@ import { watchlistSchema } from "@/lib/validation";
 export async function addToWatchlist(input: unknown): Promise<{ ok: boolean; message: string }> {
   const user = await getSessionUser();
   if (!user) return { ok: false, message: "Your session expired. Sign in again." };
+
+  if (overLimit(LIMITS.watchlist, user.id)) {
+    return { ok: false, message: "Too many watchlist changes. Wait a minute and try again." };
+  }
 
   const parsed = watchlistSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "That asset could not be added." };
@@ -50,6 +55,10 @@ export async function addToWatchlist(input: unknown): Promise<{ ok: boolean; mes
 export async function removeFromWatchlist(input: unknown): Promise<{ ok: boolean; message: string }> {
   const user = await getSessionUser();
   if (!user) return { ok: false, message: "Your session expired. Sign in again." };
+
+  if (overLimit(LIMITS.watchlist, user.id)) {
+    return { ok: false, message: "Too many watchlist changes. Wait a minute and try again." };
+  }
 
   const parsed = watchlistSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "That asset could not be removed." };
