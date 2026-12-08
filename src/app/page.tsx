@@ -41,7 +41,7 @@ export default function HomePage() {
             Paper trading only — no real money
           </p>
           <h1 className="mt-4 max-w-xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-            Practice with live prices. Keep the money simulated.
+            Practice with market prices. Keep the money simulated.
           </h1>
           <p className="mt-5 max-w-lg text-base leading-7 text-muted-foreground">
             PaperStreet is a brokerage desk for US stocks and cryptocurrency. Research a name, place a market
@@ -106,7 +106,7 @@ export default function HomePage() {
                 ))}
               </div>
               <p className="mt-3 text-[11px] text-muted-foreground">
-                Sample layout. Signed-in numbers come from your account and live quotes.
+                Sample layout. Signed-in numbers come from your account. Prices may be delayed.
               </p>
             </div>
           </div>
