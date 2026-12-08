@@ -46,6 +46,19 @@ export function overLimit(limit: Limit, subject: string, now = Date.now()): bool
   return current.count > limit.max;
 }
 
+const REFUSAL_MESSAGE = "Too many attempts. Wait a few minutes and try again.";
+
+/** Refusal result for a caller when `overLimit` says the call should be refused. */
+export type Refusal = { ok: false; message: string };
+
+/** Returns a caller-facing refusal when over the limit, or null when allowed. */
+export function refuse(limit: Limit, subject: string, now?: number): Refusal | null {
+  const args: Parameters<typeof overLimit> = [limit, subject];
+  if (now !== undefined) args.push(now);
+  if (!overLimit(...args)) return null;
+  return { ok: false, message: REFUSAL_MESSAGE };
+}
+
 export function clientAddress(headers: { get(name: string): string | null }): string {
   const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   return forwarded || headers.get("x-real-ip") || "local";

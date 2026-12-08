@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { LIMITS, overLimit, resetLimits } from "../src/lib/rate-limit.ts";
+import { LIMITS, overLimit, refuse, resetLimits } from "../src/lib/rate-limit.ts";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
@@ -34,6 +34,25 @@ test("confirmation keeps its own limit of eight attempts per minute", () => {
   assert.equal(overLimit(LIMITS.signIn, subject, 0), false);
   assert.equal(overLimit(LIMITS.confirmation, subject, 60_000), false);
 });
+test("refuse returns null when the call is allowed, and a refusal when over the limit", () => {
+  resetLimits();
+  const now = 1_000_000;
+  for (let i = 0; i < LIMITS.signIn.max; i += 1) {
+    assert.equal(refuse(LIMITS.signIn, "9.9.9.9", now), null);
+  }
+  const refusal = refuse(LIMITS.signIn, "9.9.9.9", now);
+  assert.deepEqual(refusal, { ok: false, message: "Too many attempts. Wait a few minutes and try again." });
+});
+
+test("the refusal message matches the wording used by the server actions", () => {
+  const auth = read("src/lib/actions/auth.ts");
+  const match = auth.match(/const TOO_MANY = "([^"]+)";/);
+  assert.ok(match, "TOO_MANY constant found");
+  resetLimits();
+  for (let i = 0; i < LIMITS.signIn.max; i += 1) refuse(LIMITS.signIn, "8.8.8.8", 1);
+  assert.equal(refuse(LIMITS.signIn, "8.8.8.8", 1)?.message, match[1]);
+});
+
 for (const [action, limit, allowed, windowMs] of [
   ["order", LIMITS.order, 30, 60_000],
   ["reset", LIMITS.reset, 3, 600_000],
