@@ -89,3 +89,61 @@ test("quotes and bars share a per-user limit and refuse before fetching market d
   assert.equal(overLimit(LIMITS.marketData, "account-two", now), false);
   assert.equal(overLimit(LIMITS.marketData, "account-one", now + 60_000), false);
 });
+
+test("page renders refuse bursts per address until the window resets", () => {
+  resetLimits();
+  const now = 1_000_000;
+  for (let request = 0; request < LIMITS.pageRender.max; request += 1) {
+    assert.equal(overLimit(LIMITS.pageRender, "1.2.3.4", now), false);
+  }
+  assert.equal(overLimit(LIMITS.pageRender, "1.2.3.4", now), true);
+  assert.equal(overLimit(LIMITS.pageRender, "5.6.7.8", now), false);
+  assert.equal(overLimit(LIMITS.pageRender, "1.2.3.4", now + LIMITS.pageRender.windowMs - 1), true);
+  assert.equal(overLimit(LIMITS.pageRender, "1.2.3.4", now + LIMITS.pageRender.windowMs), false);
+});
+
+test("the api pre-auth limit refuses bursts per address and stays above marketData", () => {
+  resetLimits();
+  const now = 1_000_000;
+  for (let request = 0; request < LIMITS.apiPreAuth.max; request += 1) {
+    assert.equal(overLimit(LIMITS.apiPreAuth, "1.2.3.4", now), false);
+  }
+  assert.equal(overLimit(LIMITS.apiPreAuth, "1.2.3.4", now), true);
+  assert.equal(overLimit(LIMITS.apiPreAuth, "5.6.7.8", now), false);
+  assert.equal(overLimit(LIMITS.apiPreAuth, "1.2.3.4", now + LIMITS.apiPreAuth.windowMs), false);
+  assert.ok(LIMITS.apiPreAuth.max > LIMITS.marketData.max);
+});
+
+test("page and api pre-auth limits are independent subjects", () => {
+  resetLimits();
+  for (let request = 0; request < LIMITS.pageRender.max; request += 1) {
+    overLimit(LIMITS.pageRender, "1.2.3.4", 7);
+  }
+  assert.equal(overLimit(LIMITS.pageRender, "1.2.3.4", 7), true);
+  assert.equal(overLimit(LIMITS.apiPreAuth, "1.2.3.4", 7), false);
+});
+
+test("the proxy refuses page floods before the supabase environment check", () => {
+  const proxy = read("src/proxy.ts");
+  const guard = proxy.indexOf("overLimit(LIMITS.pageRender");
+  const envCheck = proxy.indexOf("NEXT_PUBLIC_SUPABASE_URL");
+  assert.ok(guard >= 0 && guard < envCheck, "page guard must run before the env check");
+  assert.match(proxy, /request\.method === "GET"/);
+  assert.match(proxy, /pathname\.startsWith\("\/api"\)/);
+  assert.match(proxy, /pathname\.startsWith\("\/auth"\)/);
+  assert.match(proxy, /status: 429/);
+});
+
+test("quotes and bars check the anonymous limit before the session lookup", () => {
+  for (const [route, sessionCall] of [
+    ["quotes", "supabase.auth.getUser"],
+    ["bars", "await getSessionUser()"],
+  ]) {
+    const text = read(`src/app/api/${route}/route.ts`);
+    const anon = text.indexOf("overLimit(LIMITS.apiPreAuth");
+    const session = text.indexOf(sessionCall);
+    const perUser = text.indexOf("overLimit(LIMITS.marketData");
+    assert.ok(anon >= 0 && session > anon, `${route}: anonymous guard before session`);
+    assert.ok(perUser > session, `${route}: per-user guard after session`);
+  }
+});

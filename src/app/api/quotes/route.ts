@@ -2,11 +2,14 @@ import { NextResponse } from "next/server";
 
 import { recordJourneyError } from "@/lib/errors";
 import { MarketDataError, getQuotes } from "@/lib/market-data/alpaca";
-import { LIMITS, overLimit } from "@/lib/rate-limit";
+import { LIMITS, clientAddress, overLimit } from "@/lib/rate-limit";
 import { isAssetType } from "@/lib/symbols";
 import { createClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
+  if (overLimit(LIMITS.apiPreAuth, clientAddress(request.headers))) {
+    return NextResponse.json({ error: "Too many requests. Slow down and try again." }, { status: 429 });
+  }
   const supabase = await createClient();
   const { data, error: sessionError } = await supabase.auth.getUser();
   if (sessionError || !data.user) {

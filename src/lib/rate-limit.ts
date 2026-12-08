@@ -16,6 +16,8 @@ export const LIMITS = {
   reset: { name: "account-reset", max: 3, windowMs: 10 * 60_000 },
   password: { name: "password-change", max: 5, windowMs: 10 * 60_000 },
   marketData: { name: "market-data", max: 120, windowMs: 60_000 },
+  pageRender: { name: "page-render", max: 120, windowMs: 60_000 },
+  apiPreAuth: { name: "api-pre-auth", max: 240, windowMs: 60_000 },
 } as const satisfies Record<string, Limit>;
 
 function sweep(now: number) {

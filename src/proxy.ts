@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { LIMITS, clientAddress, overLimit } from "@/lib/rate-limit";
 import { NextResponse, type NextRequest } from "next/server";
 
 const PUBLIC_PATHS = new Set(["/", "/login", "/signup", "/leaderboard"]);
@@ -12,6 +13,18 @@ export async function proxy(request: NextRequest) {
   // A root error can occur before sign-in or when auth itself is unavailable.
   if (request.method === "POST" && request.nextUrl.pathname === "/api/errors") {
     return NextResponse.next();
+  }
+
+  // Refuse anonymous page floods before any auth work, even when the
+  // Supabase environment variables are missing. /api and /auth carry their
+  // own limits, so they are never counted here.
+  if (
+    request.method === "GET" &&
+    !request.nextUrl.pathname.startsWith("/api") &&
+    !request.nextUrl.pathname.startsWith("/auth") &&
+    overLimit(LIMITS.pageRender, clientAddress(request.headers))
+  ) {
+    return new NextResponse("Too many requests. Slow down and try again.", { status: 429 });
   }
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
