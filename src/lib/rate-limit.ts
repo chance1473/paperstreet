@@ -20,6 +20,8 @@ export const LIMITS = {
   apiPreAuth: { name: "api-pre-auth", max: 240, windowMs: 60_000 },
   profileUpdate: { name: "profile-update", max: 10, windowMs: 60_000 },
   watchlist: { name: "watchlist", max: 30, windowMs: 60_000 },
+  watchlistAdd: { name: "watchlist-add", max: 30, windowMs: 60_000 },
+  watchlistRemove: { name: "watchlist-remove", max: 30, windowMs: 60_000 },
 } as const satisfies Record<string, Limit>;
 
 function sweep(now: number) {
