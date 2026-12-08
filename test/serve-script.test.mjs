@@ -118,6 +118,10 @@ test("upgrade flood refusal, allowed upgrade and window reset behave per address
       socket.write("HTTP/1.1 101 Switching Protocols\r\nupgrade: websocket\r\nconnection: Upgrade\r\n\r\n");
       upstreamSocket.pipe(socket);
       socket.pipe(upstreamSocket);
+      // Neither side sends a close frame, so drop both sockets once the
+      // client hangs up; otherwise the servers never finish closing.
+      socket.on("close", () => upstreamSocket.destroy());
+      upstreamSocket.on("close", () => socket.destroy());
     });
     proxy.on("error", () => socket.destroy());
     proxy.end();
@@ -137,7 +141,7 @@ test("upgrade flood refusal, allowed upgrade and window reset behave per address
       sock.on("data", (chunk) => {
         data += chunk.toString("utf8");
         if (/^HTTP\/1\.1 (101|429)/.test(data)) {
-          sock.end();
+          sock.destroy();
           resolve(data.startsWith("HTTP/1.1 429") ? 429 : 101);
         }
       });
