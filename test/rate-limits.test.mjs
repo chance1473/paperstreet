@@ -168,6 +168,35 @@ test("page and api pre-auth limits are independent subjects", () => {
   assert.equal(overLimit(LIMITS.apiPreAuth, "1.2.3.4", 7), false);
 });
 
+test("new per-flow limits refuse excess attempts and do not block each other", () => {
+  resetLimits();
+  const now = 1_000_000;
+  for (const limit of [LIMITS.profileUpdate, LIMITS.watchlistAdd, LIMITS.watchlistRemove]) {
+    assert.ok(Number.isFinite(limit.max) && limit.max > 0, `${limit.name}: bounded max`);
+    assert.ok(limit.windowMs > 0, `${limit.name}: bounded window`);
+  }
+  for (const limit of [LIMITS.profileUpdate, LIMITS.watchlistAdd, LIMITS.watchlistRemove]) {
+    resetLimits();
+    for (let attempt = 0; attempt < limit.max; attempt += 1) {
+      assert.equal(overLimit(limit, "account-one", now), false);
+    }
+    assert.equal(overLimit(limit, "account-one", now), true);
+    assert.equal(overLimit(limit, "account-two", now), false);
+    assert.equal(overLimit(limit, "account-one", now + limit.windowMs - 1), true);
+    assert.equal(overLimit(limit, "account-one", now + limit.windowMs), false);
+  }
+  // Exhausting one new limit leaves the other new limits and the existing ones open.
+  resetLimits();
+  for (let attempt = 0; attempt <= LIMITS.watchlistAdd.max; attempt += 1) {
+    overLimit(LIMITS.watchlistAdd, "account-one", now);
+  }
+  assert.equal(overLimit(LIMITS.watchlistAdd, "account-one", now), true);
+  assert.equal(overLimit(LIMITS.watchlistRemove, "account-one", now), false);
+  assert.equal(overLimit(LIMITS.profileUpdate, "account-one", now), false);
+  assert.equal(overLimit(LIMITS.watchlist, "account-one", now), false);
+  assert.equal(overLimit(LIMITS.order, "account-one", now), false);
+});
+
 test("the proxy refuses page floods before the supabase environment check", () => {
   const proxy = read("src/proxy.ts");
   const guard = proxy.indexOf("overLimit(LIMITS.pageRender");
