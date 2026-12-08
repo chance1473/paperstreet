@@ -20,7 +20,7 @@ export function AuthScreen({
             Paper trading only — no real money
           </p>
           <h1 className="mt-4 max-w-md text-4xl font-semibold tracking-tight">
-            A private book. Live prices. Simulated cash.
+            A private book. Market prices, possibly delayed. Simulated cash.
           </h1>
         </div>
         <p className="max-w-sm text-sm text-muted-foreground">
