@@ -7,7 +7,14 @@ import type { ClientTransaction } from "@/lib/types";
 
 export function TransactionsTable({ rows }: { rows: ClientTransaction[] }) {
   if (rows.length === 0) {
-    return <p className="px-5 py-8 text-sm text-muted-foreground">No transactions match these filters.</p>;
+    return (
+      <div className="px-5 py-8 text-sm text-muted-foreground">
+        <p>No transactions match these filters.</p>
+        <Link href="/transactions" className="mt-2 inline-block text-emerald-300 hover:underline">
+          Clear filters
+        </Link>
+      </div>
+    );
   }
 
   return (
