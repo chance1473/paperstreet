@@ -52,6 +52,20 @@ for (const [action, limit, allowed, windowMs] of [
   });
 }
 
+test("profile and watchlist limits refuse excess calls per user until the window resets", () => {
+  for (const limit of [LIMITS.profileUpdate, LIMITS.watchlist]) {
+    resetLimits();
+    const now = 1_000_000;
+    for (let attempt = 0; attempt < limit.max; attempt += 1) {
+      assert.equal(overLimit(limit, "account-one", now), false);
+    }
+    assert.equal(overLimit(limit, "account-one", now), true);
+    assert.equal(overLimit(limit, "account-two", now), false);
+    assert.equal(overLimit(limit, "account-one", now + limit.windowMs - 1), true);
+    assert.equal(overLimit(limit, "account-one", now + limit.windowMs), false);
+  }
+});
+
 test("sign-in and sign-up run on the server behind a limit", () => {
   const actions = read("src/lib/actions/auth.ts");
   assert.ok(actions.indexOf("overLimit(LIMITS.signIn") < actions.indexOf("signInWithPassword"));
@@ -66,6 +80,18 @@ test("every costly action checks its limit before doing work", () => {
   const settings = read("src/lib/actions/settings.ts");
   assert.ok(settings.indexOf("overLimit(LIMITS.password") < settings.indexOf("signInWithPassword"));
   assert.ok(settings.indexOf("overLimit(LIMITS.reset") < settings.indexOf("reset_paper_account"));
+  assert.ok(
+    settings.indexOf("overLimit(LIMITS.profileUpdate") < settings.indexOf("profileSchema.safeParse"),
+  );
+  const watchlist = read("src/lib/actions/watchlist.ts");
+  assert.ok(
+    watchlist.indexOf("overLimit(LIMITS.watchlist") < watchlist.indexOf("getQuote("),
+    "add guard before the quote fetch",
+  );
+  assert.ok(
+    watchlist.lastIndexOf("overLimit(LIMITS.watchlist") < watchlist.indexOf('.delete()'),
+    "remove guard before the delete",
+  );
 });
 
 test("quotes and bars share a per-user limit and refuse before fetching market data", () => {
