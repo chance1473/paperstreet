@@ -62,6 +62,22 @@ test("the upgrade path reuses the same anonymous rate check before proxying", ()
   assert.equal(script.split("rateBuckets = new Map()").length, 2, "one shared bucket map");
   const checks = script.match(/if \(anonymousRateCheck\(req\)\)/g) || [];
   assert.equal(checks.length, 2, "main path and upgrade path both check");
+  // The upgrade refusal is a complete HTTP/1.1 429: content-length must
+  // match the body, and connection: close must be present.
+  const upgradeRefusal = script
+    .slice(script.indexOf('server.on("upgrade"'))
+    .slice(0, script.slice(script.indexOf('server.on("upgrade"')).indexOf("const proxy = http.request({"));
+  assert.match(upgradeRefusal, /content-type: text\/plain; charset=utf-8/);
+  assert.match(upgradeRefusal, /content-length: \$\{Buffer\.byteLength\(body\)\}/);
+  assert.match(upgradeRefusal, /connection: close/);
+  assert.match(upgradeRefusal, /\\r\\n\\r\\n\$\{body\}/, "the 429 body is sent with the response");
+  // The socket is destroyed only after the response has flushed, and an
+  // error on the socket destroys it immediately so it never lingers.
+  assert.match(script, /socket\.end\(\(\) => socket\.destroy\(\)\)/);
+  assert.match(script, /socket\.on\("error", \(\) => socket\.destroy\(\)\)/);
+  const endFlushAt = script.indexOf("socket.end(() => socket.destroy())");
+  const first429At = script.indexOf("HTTP/1.1 429", script.indexOf('server.on("upgrade"'));
+  assert.ok(endFlushAt > first429At, "destroy happens in the flush callback after the write");
 });
 
 test("upgrade flood refusal, allowed upgrade and window reset behave per address", async () => {
