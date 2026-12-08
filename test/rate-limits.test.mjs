@@ -68,13 +68,14 @@ test("refuse returns the caller's own message when one is given", () => {
   });
 });
 
-test("the refusal message matches the wording used by the server actions", () => {
-  const auth = read("src/lib/actions/auth.ts");
-  const match = auth.match(/const TOO_MANY = "([^"]+)";/);
-  assert.ok(match, "TOO_MANY constant found");
-  resetLimits();
-  for (let i = 0; i < LIMITS.signIn.max; i += 1) refuse(LIMITS.signIn, "8.8.8.8", 1);
-  assert.equal(refuse(LIMITS.signIn, "8.8.8.8", 1)?.message, match[1]);
+test("the refusal message matches the wording used by the server actions",()=>{
+const auth=read("src/lib/actions/auth.ts");
+assert.match(auth,/refuse\(LIMITS\.signIn/);
+assert.match(auth,/refuse\(LIMITS\.signUp/);
+assert.doesNotMatch(auth,/TOO_MANY/);
+resetLimits();
+for(let i=0;i<LIMITS.signIn.max;i+=1)refuse(LIMITS.signIn,"8.8.8.8",1);
+assert.equal(refuse(LIMITS.signIn,"8.8.8.8",1)?.message,"Too many attempts. Wait a few minutes and try again.");
 });
 
 for (const [action, limit, allowed, windowMs] of [
@@ -111,8 +112,8 @@ test("profile and watchlist limits refuse excess calls per user until the window
 
 test("sign-in and sign-up run on the server behind a limit", () => {
   const actions = read("src/lib/actions/auth.ts");
-  assert.ok(actions.indexOf("overLimit(LIMITS.signIn") < actions.indexOf("signInWithPassword"));
-  assert.ok(actions.indexOf("overLimit(LIMITS.signUp") < actions.indexOf("auth.signUp"));
+  assert.ok(actions.indexOf("refuse(LIMITS.signIn")<actions.indexOf("signInWithPassword"));
+assert.ok(actions.indexOf("refuse(LIMITS.signUp")<actions.indexOf("auth.signUp"));
   const forms = read("src/components/auth/auth-forms.tsx");
   assert.doesNotMatch(forms, /signInWithPassword|auth\.signUp/);
 });
