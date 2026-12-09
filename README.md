@@ -199,3 +199,14 @@ PAPERSTREET_E2E_LOCAL_URL=http://localhost:3000 npm run test:e2e -- e2e/paper-tr
 The check starts from the public landing page and verifies that a new account
 opens with $100,000 in virtual cash. It buys one share, reloads the transaction
 ledger, and sells the share. The ledger must show exactly one buy and one sell.
+
+The transactions page lists every filled order with the time, asset, side,
+quantity, price, and total. Filter chips narrow the ledger to buys, sells,
+stocks, or crypto, a symbol box filters by ticker, and when nothing matches the
+page shows "No transactions match these filters." with a Clear filters link
+that restores the full history. `e2e/transactions.spec.ts` verifies this
+journey end to end with the same local-app setup:
+
+```bash
+PAPERSTREET_E2E_LOCAL_URL=http://localhost:3000 npm run test:e2e -- e2e/transactions.spec.ts
+```
